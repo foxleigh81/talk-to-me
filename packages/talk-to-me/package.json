@@ -5,6 +5,7 @@
   "type": "module",
   "main": "./dist/index.umd.js",
   "module": "./dist/index.es.js",
+  "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "import": "./dist/index.es.js",
@@ -15,11 +16,13 @@
   },
   "files": [
     "dist",
-    "dist/talk-to-me.css"
+    "dist/talk-to-me.css",
+    "README.md"
   ],
   "scripts": {
-    "dev": "vite",
+    "dev": "pnpm --filter talk-to-me-demo-site dev",
     "build": "tsc && vite build",
+    "watch": "nodemon --watch src --ext ts,tsx,css --exec 'pnpm build'",
     "lint": "eslint . --ext ts,tsx --report-unused-disable-directives --max-warnings 0",
     "preview": "vite preview",
     "test": "vitest",
@@ -51,6 +54,7 @@
     "eslint-plugin-react-hooks": "^4.6.0",
     "eslint-plugin-react-refresh": "^0.4.5",
     "jsdom": "^24.0.0",
+    "nodemon": "^3.1.9",
     "prettier": "^3.2.5",
     "typescript": "^5.2.2",
     "vite": "^5.4.15",

@@ -9,7 +9,7 @@
     "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
-    "noEmit": true,
+    "noEmit": false,
     "jsx": "react-jsx",
     "strict": true,
     "noUnusedLocals": true,
@@ -17,6 +17,7 @@
     "noFallthroughCasesInSwitch": true,
     "declaration": true,
     "declarationDir": "./dist",
+    "emitDeclarationOnly": true,
     "outDir": "./dist",
     "baseUrl": ".",
     "paths": {
@@ -24,6 +25,6 @@
     }
   },
   "include": ["src"],
-  "exclude": ["node_modules", "templates/edge-functions"],
+  "exclude": ["node_modules", "templates/edge-functions", "**/*.test.ts", "**/*.test.tsx"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }
