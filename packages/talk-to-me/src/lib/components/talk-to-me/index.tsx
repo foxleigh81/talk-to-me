@@ -110,6 +110,11 @@ export const TalkToMe = ({ postId, className = '' }: TalkToMeProps) => {
       setIsLoading(true)
       setError(null)
 
+      // Check if Supabase is properly configured
+      if (!supabase) {
+        throw new Error('Comments system is not properly configured. Please check your setup.')
+      }
+
       // Try to get cached comments first
       const cachedComments = getCachedComments(postId)
       if (cachedComments) {
@@ -127,7 +132,16 @@ export const TalkToMe = ({ postId, className = '' }: TalkToMeProps) => {
         return result
       })
 
-      if (error) throw error
+      if (error) {
+        // Handle specific Supabase errors
+        if (error.code === 'PGRST116') {
+          throw new Error('Comments system is not properly configured. Please check your database setup.')
+        }
+        if (error.code === '42P01') {
+          throw new Error('Comments table not found. Please check your database setup.')
+        }
+        throw error
+      }
 
       const loadedComments = data as Comment[]
       setComments(loadedComments)
@@ -135,7 +149,7 @@ export const TalkToMe = ({ postId, className = '' }: TalkToMeProps) => {
     } catch (err) {
       const errorMessage = isNetworkError(err)
         ? 'Network issue loading comments. Please check your connection.'
-        : 'Failed to load comments';
+        : err instanceof Error ? err.message : 'Failed to load comments';
       const error = err instanceof Error ? err : new Error(errorMessage)
       setError(error)
       announceToScreenReader(getErrorMessage(error), 'assertive')
@@ -178,25 +192,30 @@ export const TalkToMe = ({ postId, className = '' }: TalkToMeProps) => {
 
       const sanitizedContent = sanitizeComment(content)
 
-      const { error } = await retry(async () => {
+      const { data, error } = await retry(async () => {
         const result = await supabase.from('comments').insert({
           post_id: postId,
           author_id: user.id,
           content: sanitizedContent,
           status: 'pending'
-        })
+        }).select('*, author:users(*)')
         return result
       })
 
       if (error) throw error
 
+      // Add the new comment to the state immediately for optimistic updates
+      if (data && data[0]) {
+        setComments(prev => [...prev, data[0]])
+      }
+
       lastSubmissionTime.current = Date.now()
       announceToScreenReader('Comment submitted successfully')
+      setIsSubmitting(false)
     } catch (err) {
       const error = err instanceof Error ? err : new Error('Failed to post comment')
       setError(error)
       announceToScreenReader(getErrorMessage(error), 'assertive')
-    } finally {
       setIsSubmitting(false)
     }
   }
@@ -280,16 +299,22 @@ export const TalkToMe = ({ postId, className = '' }: TalkToMeProps) => {
             </div>
           )}
           <div className="t-t-m-comments-header">
-            Showing {filteredComments.length} {filteredComments.length === 1 ? 'comment' : 'comments'}
+            {filteredComments.length === 0 ? (
+              <p>No comments yet. Be the first to comment!</p>
+            ) : (
+              `Showing ${filteredComments.length} ${filteredComments.length === 1 ? 'comment' : 'comments'}`
+            )}
           </div>
-          <CommentList
-            comments={paginatedComments}
-            isAdmin={isAdmin}
-            onApprove={handleApprove}
-            onReject={handleReject}
-            hasMore={hasMore}
-            onLoadMore={loadMore}
-          />
+          {filteredComments.length > 0 && (
+            <CommentList
+              comments={paginatedComments}
+              isAdmin={isAdmin}
+              onApprove={handleApprove}
+              onReject={handleReject}
+              hasMore={hasMore}
+              onLoadMore={loadMore}
+            />
+          )}
           {user ? (
             <CommentInput
               onSubmit={handleSubmit}

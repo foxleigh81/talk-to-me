@@ -19,7 +19,15 @@ export const retry = async <T>(
   try {
     return await operation()
   } catch (error) {
-    if (retries === 0 || !(error instanceof TalkToMeError) || !error.retryable) {
+    if (retries === 0) {
+      throw error
+    }
+
+    const isRetryable = error instanceof TalkToMeError
+      ? error.retryable
+      : isNetworkError(error)
+
+    if (!isRetryable) {
       throw error
     }
 
@@ -47,7 +55,10 @@ export const isNetworkError = (error: unknown): boolean => {
       message.includes('network') ||
       message.includes('timeout') ||
       message.includes('failed to fetch') ||
-      message.includes('connection refused')
+      message.includes('connection refused') ||
+      message.includes('supabase') ||
+      message.includes('database') ||
+      message.includes('connection')
     )
   }
   return false

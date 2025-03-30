@@ -2,7 +2,8 @@
 import './lib/styles/global.css';
 
 // Export components
-export * from './lib/components';
+export { TalkToMe } from './lib/components/talk-to-me';
+export { TalkToMeProvider } from './lib/components/talk-to-me-provider';
 
 // Export types
 export type {
