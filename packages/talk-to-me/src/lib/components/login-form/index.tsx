@@ -13,8 +13,10 @@ export const LoginForm = () => {
     if (!email) return
 
     try {
-      await loginWithEmail(email)
-      setEmailSent(true)
+      const result = await loginWithEmail(email)
+      if (!result?.error) {
+        setEmailSent(true)
+      }
     } catch (err) {
       console.error('Login error:', err)
     }

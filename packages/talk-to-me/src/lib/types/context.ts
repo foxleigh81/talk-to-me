@@ -1,4 +1,5 @@
 import { User, SupabaseClient, Provider } from '@supabase/supabase-js'
+import { AuthResponse } from '@lib/auth'
 
 export interface TalkToMeConfig {
   themeColour: string
@@ -13,7 +14,7 @@ export interface TalkToMeContextType {
   config: TalkToMeConfig
   supabase: SupabaseClient
   login: (provider: Provider) => Promise<void>
-  loginWithEmail: (email: string) => Promise<void>
+  loginWithEmail: (email: string) => Promise<AuthResponse>
   logout: () => Promise<void>
   isLoading: boolean
   error: Error | null

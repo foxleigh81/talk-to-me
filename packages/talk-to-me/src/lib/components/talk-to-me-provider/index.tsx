@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useRef } from 'react'
 import { createClient, SupabaseClient, User, Provider } from '@supabase/supabase-js'
 import { TalkToMeContext } from '@lib/context/talk-to-me-context'
 import { TalkToMeProviderProps } from '@lib/types/context'
 import { AuthService } from '@lib/auth'
 import '../../styles/global.css'
+
+// Singleton instance of Supabase client
+let supabaseInstance: SupabaseClient | null = null;
 
 export const TalkToMeProvider = ({
   supabaseUrl,
@@ -15,34 +18,47 @@ export const TalkToMeProvider = ({
     if (!supabaseUrl || !supabaseAnonKey) {
       throw new Error('Supabase URL and anon key are required')
     }
-    return createClient(supabaseUrl, supabaseAnonKey)
+
+    // Use existing instance if available
+    if (supabaseInstance) {
+      return supabaseInstance;
+    }
+
+    // Create new instance if none exists
+    supabaseInstance = createClient(supabaseUrl, supabaseAnonKey)
+    return supabaseInstance;
   })
 
   const [authService] = useState(() => new AuthService(supabase))
   const [user, setUser] = useState<User | null>(null)
-  // Initialize isLoading to false to avoid loading state issues
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState<Error | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
+  const isInitialized = useRef(false)
 
   // Effect to check the initial user
   useEffect(() => {
     const checkInitialUser = async () => {
+      if (isInitialized.current) return;
+
       try {
-        const { data, error } = await supabase.auth.getUser()
-        if (error) {
-          setError(error)
+        const { data: { session }, error: sessionError } = await supabase.auth.getSession()
+
+        if (sessionError) {
+          setError(sessionError)
           setUser(null)
           return
         }
 
-        if (data.user) {
-          setUser(data.user)
-          const adminStatus = await authService.checkAdminStatus(data.user)
+        if (session?.user) {
+          setUser(session.user)
+          const adminStatus = await authService.checkAdminStatus(session.user)
           setIsAdmin(adminStatus)
         }
       } catch (err) {
         console.error('Error checking initial user:', err)
+      } finally {
+        isInitialized.current = true;
       }
     }
 
@@ -99,10 +115,12 @@ export const TalkToMeProvider = ({
     try {
       setIsLoading(true)
       setError(null)
-      const { error } = await authService.signInWithEmail(email)
-      if (error) throw error
+      const response = await authService.signInWithEmail(email)
+      if (response.error) throw response.error
+      return response
     } catch (err) {
       setError(err instanceof Error ? err : new Error('An error occurred during login'))
+      return { user: null, error: err instanceof Error ? err : new Error('An error occurred during login') }
     } finally {
       setIsLoading(false)
     }
